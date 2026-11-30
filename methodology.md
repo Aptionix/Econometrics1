@@ -12,11 +12,7 @@ $$
 \hat\beta^{DD} = (\bar Y_{T,\text{post}} - \bar Y_{T,\text{pre}}) - (\bar Y_{C,\text{post}} - \bar Y_{C,\text{pre}})
 $$
 
-which is the causal effect of the introduction of the Met, 
-
-
-
-The first bracket is the change in the treated area. It mixes the Met's effect with everything else that changed in London at the same time. The second bracket is the change in the control areas, which lived through the same London-wide changes but got no Met. Subtracting it removes the common changes and leaves the effect of the Met.
+which is the causal effect of the introduction of the Met, i.e. the average change in outcome variable in the treatment minus that for those in the control.
 
 The paper runs this as a regression (equation 2), estimated separately for each crime type:
 
@@ -25,27 +21,23 @@ $$
 $$
 
 - $\text{Trials}_{amy}$: the number of robbery trials for crimes committed in area $a$, month $m$, year $y$. One observation per area-month, 816 in total.
-- $\text{Treatment}_a$: 1 for the area within 4 miles of Charing Cross (outside the City), 0 otherwise.
-- $\text{Uncertain}_a$: 1 for the 4–7 mile area, 0 otherwise.
-- $\text{PostMet}_{my}$: 1 from September 1829 onward, when the Met started, 0 before.
-- $\beta_1$: the DD effect for the treated area. It measures how much the monthly number of robbery trials changed there after the Met, beyond the change in the control areas (beyond 7 miles, and the City).
-- $\beta_2$: the same effect for the uncertain area. Giving it its own coefficient keeps a weakly treated area out of both the treated and the control group.
+- $\text{Treatment}_a$: $\mathbb{1}\{\text{within 4 miles of Charing Cross}\} \mathbb{1}\{\text{outside city}\}$
+- $\text{Uncertain}_a$: $\mathbb{1}\{\text{4-7 miles area}\}$
+- $\text{PostMet}_{my}$: $\mathbb{1}\{\text{Sept 1829 onwards}\}$
+- $\beta_1$: the DD effect for the treated area. It measures how much the monthly number of robbery trials changed there after the Met.
+- $\beta_2$: the same effect for the uncertain area. 
 - $\alpha_y$: one dummy per calendar year, 1821–1837. It absorbs shocks common to all areas in a given year, such as changes in criminal law or the economy.
 - $\alpha_m$: one dummy per calendar month. It absorbs seasonality.
-- $\alpha_a$: one dummy per area. It absorbs permanent level differences. Before the reform the treated area averaged 2.59 robbery trials a month, the area beyond 7 miles 0.18. DD does not need these levels to be equal, only the gap between them to be stable.
+- $\alpha_a$: one dummy per area. It absorbs permanent level differences. $\alpha_{treatment} = 2.59$, $\alpha_{control} = 0.18$
 - $\varepsilon_{amy}$: everything the model does not explain.
-
-There is no separate Treatment or PostMet term. The area effects absorb Treatment, and the year effects absorb almost all of PostMet (all but September–December 1829).
 
 For robbery, $\hat\beta_1 = -1.032$ (robust s.e. 0.219): about one fewer robbery trial a month in the treated area, roughly 40% of its pre-reform mean. $\hat\beta_2 = 0.129$ (s.e. 0.088) is not significant.
 
-$\beta_1$ is the causal effect of the Met only under the parallel trends assumption. Let $Y^0$ be the number of trials that would have happened without the Met:
+$\beta_1$ is the causal effect of the Met only if the parrallel trend assumption suffices. i.e. let $Y^0$ be the number of trials that would have happened without the Met:
 
 $$
 E[Y^0_{T,\text{post}} - Y^0_{T,\text{pre}}] = E[Y^0_{C,\text{post}} - Y^0_{C,\text{pre}}]
 $$
-
-In words: without the Met, robbery in the treated area would have changed by the same amount as in the control areas. The control areas then show the path the treated area would have followed. The assumption fails if the treated area was already on a different path, or if something else hit only the treated area at the same time.
 
 ## Event study
 
@@ -60,8 +52,9 @@ $$
 \text{Trials}_{amy} = \sum_{t=-8,\, t \neq 0}^{8} \beta_{1t} (\text{Treatment}_a \times D^t_{my}) + \sum_{t=-8,\, t \neq 0}^{8} \beta_{2t} (\text{Uncertain}_a \times D^t_{my}) + \alpha_y + \alpha_m + \alpha_a + \varepsilon_{amy}
 $$
 
-- $D^t_{my}$: 1 if month $m$ of year $y$ falls in event year $t$. Event years run September to August, because the Met started in September 1829. $t = 1$ is September 1829 to August 1830, the first year of the Met. The two end years are uneven: $t = -8$ covers only January–August 1821, and $t = 8$ runs from September 1836 to December 1837.
-- $t = 0$ is September 1828 to August 1829, the last year before the Met. It is left out and serves as the reference year.
+- $D^t_{my}$: $\mathbb{1}\{\text{event year t in month m year y}\}$
+  - $t = 1$ is September 1829 to August 1830, the first year of the Met. The two end years are uneven: $t = -8$ covers only January–August 1821, and $t = 8$ runs from September 1836 to December 1837.
+  - $t = 0$ is September 1828 to August 1829, the last year before the Met. It is left out and serves as the reference year.
 - $\beta_{1t}$: the treated–control gap in year $t$, compared with the same gap in the reference year (after the fixed effects):
 
 $$
@@ -79,7 +72,7 @@ The authors use yearly rather than monthly dummies because robbery is rare: abou
 
 ## Figure 4(b.1) and robust standard errors
 
-Figure 4(b.1) plots the event-study coefficients $\hat\beta_{1t}$ for the treated area, for $t = -8$ to $8$. The vertical line marks the reference year. The dashed horizontal line from the reform onward is the DD estimate, $-1.032$. The lines above and below the dots are 95% confidence intervals:
+Figure 4(b.1) plots the event-study coefficients $\hat\beta_{1t}$ for the treated area, for $t = -8$ to $8$. The vertical line marks the reference year. The dashed horizontal line from the reform onward is the DD estimate, $-1.032$. The lines above and below the dots are 95% confidence intervals:.
 
 $$
 \hat\beta_{1t} \pm t_{0.975,\, n-k} \times \widehat{\text{se}}(\hat\beta_{1t})
@@ -88,7 +81,6 @@ $$
 with $n - k = 816 - 63 = 753$ degrees of freedom, so the critical value is 1.963. The standard errors are heteroskedasticity-robust.
 
 **Why not ordinary standard errors.** The usual OLS formula is
-
 $$
 \widehat{\text{Var}}(\hat\beta) = \hat\sigma^2 (X'X)^{-1}
 $$
@@ -96,7 +88,6 @@ $$
 It assumes every observation's error has the same variance $\sigma^2$ (homoskedasticity). That fails here because the outcome is a count, and the variance of a count grows with its mean. Before the reform, the treated area averaged 2.59 trials a month with variance 3.49. The area beyond 7 miles averaged 0.18 with variance 0.23. The residual standard deviation is 1.63 in the treated area and 0.48 beyond 7 miles. One common $\sigma^2$ for all areas is wrong.
 
 **The robust formula** (Eicker–Huber–White, small-sample version HC1, which Stata uses with `, robust`):
-
 $$
 \widehat{\text{Var}}_{HC1}(\hat\beta) = \frac{n}{n-k} (X'X)^{-1} \left( \sum_{i=1}^{n} \hat e_i^{2}\, x_i x_i' \right) (X'X)^{-1}
 $$
