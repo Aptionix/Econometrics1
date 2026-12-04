@@ -64,7 +64,7 @@ trials <- read_dta(
   )
 ```
 
-## 2. Build the monthly panel
+## 2. Build the monthly panel 
 
 Each row of the data is one trial. `gen crimes = 1` followed by
 `collapse (sum) crimes, by(...)` counts trials per group, like `count()`.

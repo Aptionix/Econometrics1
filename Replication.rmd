@@ -1,0 +1,186 @@
+---
+title: 'Figure 4(b,1) Replication'
+author: 'A14'
+
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: true
+fontsize: 12pt
+mainfont: "Times New Roman"
+---
+
+This is the replication of the figure 4 (b,1) from the Bindler and Hjalmarsson (2021) paper on the impact of the first professional police force on crime.[^1] 
+
+The replication code of the figure is tranlated from the Stata file `ab_rh_police_and_crime_jeea_data/ab_rh_police_and_crime_jeea.do`, which is attached in the paper. The figure comes from the `figure4` block; the DD estimate on the figure is from the `table3` block.
+
+Please see the code replication starting from the next page.
+
+[^1]: Bindler, A. and Hjalmarsson, R. (2021) ‘The impact of the first professional police forces on crime’, *Journal of the European Economic Association*, 19(6), pp. 3063–3103. doi: 10.1093/jeea/jvab011.
+
+\newpage
+
+# Setup
+```{r setup, message=FALSE,warning=FALSE}
+library(haven)
+library(tidyverse)
+library(sandwich)
+```
+
+# Loading data & define areas
+```{r load data}
+# Note: require `ab_rh_police_and_crime_jeea_data` folder from the paper
+# to be put in the same directory with this rmd file.
+trials <- read_dta(
+    "ab_rh_police_and_crime_jeea_data/ab_rh_police_and_crime_jeea_london_main1.dta"
+)
+
+trials <- trials %>% mutate(
+  treat = as.integer(dist_mls <=4 & city ==0),
+  uncertain = as.integer(dist_mls <=7 & city ==0 & treat == 0),
+  area = case_when(
+    city ==1 ~ 1L,
+    treat == 1 ~ 4L,
+    uncertain == 1 ~ 3L,
+    TRUE ~ 2L # others apart from the above three, which is the control area.
+  )
+)
+```
+
+# Build the monthly panel
+
+Each row of the data is a trial. We first count trials per group, then as 
+treat/uncertain is defined by area, so group by area, and then fill in the
+missing values with 0. Then we transform the data frame, putting each offence in
+its own column, and keep robbery rows only.
+```{r panel}
+panel <- trials %>% 
+  count(year, month, area, offsubcat_comb, name = 'crimes') %>% 
+  complete(year, month, area, offsubcat_comb, fill = list(crimes = 0L)) %>% 
+  filter(offsubcat_comb == 'robbery_combined') %>% 
+  transmute(year, month, area,
+            treat = as.integer(area == 4),
+            uncertain = as.integer(area == 3),
+            robbery = crimes)
+```
+
+# Post-reform indicator & event year bins
+
+Each event bin is a Sept-Aug year, as the Met started in Sept 1829.
+Bin 9 (Sept 1828 - Aug 1829) is the last pre-reform year, and thus becomes the
+omitted category.
+```{r event}
+panel <- panel %>% 
+  mutate(
+    post1829 = as.integer(year >= 1830 | (year ==1829 & month >=9)),
+    event = as.integer(pmin(year - 1820 + (month >= 9), 17))
+  )
+
+panel %>% 
+  mutate(ym = sprintf('%d-%02d', year, month)) %>% 
+  group_by(event) %>% 
+  summarise(from = min(ym), to = max(ym))
+print('Summary: event year bins & durations')
+```
+
+# Event study regression
+
+Here, we use (treat/uncertain = 1), and (event = corresponding event year) 
+as dummy.
+We left out Bin 9, so every coefficient relative to event year 9.
+Then, we add the year, month and area fixed effect.
+
+```{r event-study}
+bins <- setdiff(1:17, 9) # bin 9 as reference year, so excluded
+
+for (b in bins){
+  panel[[paste0('treat_ev', b)]] <- panel$treat * (panel$event ==b)
+  panel[[paste0('uncertain_ev', b)]] <- panel$uncertain * (panel$event ==b)
+}
+
+es_terms <- c(paste0('treat_ev', bins), paste0('uncertain_ev', bins))
+
+es_fit <- lm(
+  reformulate(c(es_terms, 'factor(year)', 'factor(month)', 'factor(area)'),
+              response = 'robbery'),
+  data = panel
+)
+```
+
+# Coefficients & confidence intervals
+
+We first calculate the heteroskedasticity-robust (HC1) standard error, as the
+`, r` option from Stata.Why? classical OLS SE assume homoskedasticity, which 
+fails here, as areas differ in size and crime level, making robbery fluctuates 
+far more in some areas and periods than in others. Thus, the classical OLS 
+would give a usually too small estimate, leading to a too narrow CI and 
+misleading t-tests.
+
+Then,store coefficients in a data frame.
+
+```{r coef}
+robust_ci <- function(fit) {
+  b    <- coef(fit)
+  se   <- sqrt(diag(vcovHC(fit, type = "HC1")))
+  crit <- qt(0.975, df.residual(fit))
+  tibble(term = names(b), coef = b, se = se,
+         min95 = b - crit * se, max95 = b + crit * se)
+}
+
+es_coefs <- robust_ci(es_fit) |>
+  filter(term %in% paste0("treat_ev", bins)) |>
+  mutate(t = as.integer(sub("treat_ev", "", term)) - 9L,
+         period = if_else(t < 0, "pre", "post"))
+print("The coefficent of treatment area in each event year")
+es_coefs
+```
+
+# DD estimate
+
+With reference to the `tabel3` block of the do file, we compute the dd estimate.
+
+Formula:
+$$
+robbery = \beta (treat \times post1829) + \gamma (uncertain \times post1829)
++ \alpha_y + \alpha_m + \alpha_a
+$$
+
+```{r DD}
+dd_fit <- lm(robbery ~ treat:post1829 + uncertain:post1829+
+               factor(year) + factor(month) + factor(area),
+             data = panel
+             )
+dd <- robust_ci(dd_fit) %>% filter(term == 'treat:post1829')
+
+dd
+```
+
+
+# Plot
+
+We now plot the graph, as the figure 4(b,1).
+
+```{r}
+fig <- ggplot(es_coefs, aes(t, coef, group = period)) + 
+  geom_vline(xintercept = 0, colour = 'grey31', linewidth =0.8) +
+  geom_hline(yintercept = 0, colour = "grey31", linewidth = 0.8) +
+  annotate("segment", x = 0, xend = 8, y = dd$coef, yend = dd$coef,
+           colour = "grey63", linetype = "dashed", linewidth = 0.8) +
+  geom_line(aes(y = min95), linewidth = 0.5) +
+  geom_line(aes(y = max95), linewidth = 0.5) +
+  geom_line(linewidth = 0.8) +
+  geom_point(aes(shape = period), size = 3, fill = "white") +
+  scale_shape_manual(values = c(pre = 21, post = 19), guide = "none") +
+  annotate("label", x = -1, y = 5.5, hjust = 1, 
+           label = sprintf("DD estimate: %.3f\n(s.e. = %.3f)", dd$coef, dd$se)) +
+  scale_x_continuous(breaks = -8:8) +
+  scale_y_continuous(breaks = seq(-6, 6, 2)) +
+  expand_limits(y = c(-6, 6)) +
+  labs(x = "Year after reform", y = "Coefficient and 95% C.I.") +
+  theme_classic()+
+  theme(panel.grid.major.y = element_line(colour = "grey90"))
+
+fig
+```
+
+
