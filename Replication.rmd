@@ -12,9 +12,11 @@ mainfont: "Times New Roman"
 
 This is the replication of the figure 4 (b,1) from the Bindler and Hjalmarsson (2021) paper on the impact of the first professional police force on crime.[^1] 
 
-The replication code of the figure is tranlated from the Stata file `ab_rh_police_and_crime_jeea_data/ab_rh_police_and_crime_jeea.do`, which is attached in the paper. The figure comes from the `figure4` block; the DD estimate on the figure is from the `table3` block.
+The replication code of the figure is tranlated from the Stata file: 
 
-Please see the code replication starting from the next page.
+`ab_rh_police_and_crime_jeea_data/ab_rh_police_and_crime_jeea.do`, which is attached in the paper. The figure comes from the `figure4` block; the DD estimate on the figure is from the `table3` block.
+
+The R code begins on the next page and builds the figure in the order the authors did: define the treated and control areas, build the monthly panel, run the event-study regression, compute the coefficients and confidence intervals, add the DD estimate, and plot.
 
 [^1]: Bindler, A. and Hjalmarsson, R. (2021) ‘The impact of the first professional police forces on crime’, *Journal of the European Economic Association*, 19(6), pp. 3063–3103. doi: 10.1093/jeea/jvab011.
 
@@ -131,7 +133,7 @@ es_coefs <- robust_ci(es_fit) |>
   filter(term %in% paste0("treat_ev", bins)) |>
   mutate(t = as.integer(sub("treat_ev", "", term)) - 9L,
          period = if_else(t < 0, "pre", "post"))
-print("The coefficent of treatment area in each event year")
+print("The coefficent of treatment area in each event year (treat_ev#)")
 es_coefs
 ```
 
@@ -150,9 +152,24 @@ dd_fit <- lm(robbery ~ treat:post1829 + uncertain:post1829+
                factor(year) + factor(month) + factor(area),
              data = panel
              )
-dd <- robust_ci(dd_fit) %>% filter(term == 'treat:post1829')
 
-dd
+dd <- robust_ci(dd_fit) %>% 
+  filter(term == 'treat:post1829')
+
+dd_rows <- robust_ci(dd_fit) %>% 
+  slice(match(c("treat:post1829", "post1829:uncertain"), term))
+
+reg_table <- tibble(
+    Variable = c("Treated × Post-1829", "", "Uncertain × Post-1829", "",
+                 "Observations"),
+    Robbery  = c(rbind(sprintf("%.3f", dd_rows$coef), sprintf("(%.3f)", dd_rows$se)),
+                 nobs(dd_fit))
+  )
+
+knitr::kable(reg_table, format = 'markdown', booktabs = TRUE, align = 'lc')
+
+ggsave('output/dd_table.png', gridExtra::tableGrob(reg_table, rows = NULL),
+       width = 4, height = 3, dpi = 300)
 ```
 
 

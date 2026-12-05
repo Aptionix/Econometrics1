@@ -251,6 +251,28 @@ dd
 stopifnot(abs(dd$coef - (-1.032)) < 5e-4, abs(dd$se - 0.219) < 5e-4)
 ```
 
+The table reports both DD coefficients with robust standard errors in
+parentheses, as Stata prints them after the `reg` line above.
+
+```{r}
+#| label: dd-table
+# R names an interaction by the order in which its variables first appear in
+# the formula. post1829 first appears in treat:post1829, so the term
+# uncertain:post1829 is stored as post1829:uncertain.
+dd_rows <- robust_ci(dd_fit) |>
+  slice(match(c("treat:post1829", "post1829:uncertain"), term))
+
+knitr::kable(
+  tibble(
+    Variable = c("Treated × Post-1829", "", "Uncertain × Post-1829", "",
+                 "Year, month and area FE", "Observations", "R²"),
+    Robbery  = c(rbind(sprintf("%.3f", dd_rows$coef), sprintf("(%.3f)", dd_rows$se)),
+                 "Yes", nobs(dd_fit), sprintf("%.3f", summary(dd_fit)$r.squared))
+  ),
+  format = "pipe", align = "lc"
+)
+```
+
 ## 7. Plot
 
 `connected` draws points joined by a line. Pre- and post-reform points are
