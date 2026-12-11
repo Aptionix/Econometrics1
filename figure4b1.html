@@ -2479,23 +2479,27 @@ vertical-align: -.125em;
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Table 3, panel B, column (1): -1.032 (0.219)</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">abs</span>(dd<span class="sc">$</span>coef <span class="sc">-</span> (<span class="sc">-</span><span class="fl">1.032</span>)) <span class="sc">&lt;</span> <span class="fl">5e-4</span>, <span class="fu">abs</span>(dd<span class="sc">$</span>se <span class="sc">-</span> <span class="fl">0.219</span>) <span class="sc">&lt;</span> <span class="fl">5e-4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The table reports both DD coefficients with robust standard errors in parentheses, as Stata prints them after the <code>reg</code> line above.</p>
+<p>The table reports both DD coefficients with robust standard errors in parentheses, as Stata prints them after the <code>reg</code> line above. Stars mark the two-sided p-value of the robust t-test: * p &lt; 0.10, ** p &lt; 0.05, *** p &lt; 0.01.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># R names an interaction by the order in which its variables first appear in</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># the formula. post1829 first appears in treat:post1829, so the term</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># uncertain:post1829 is stored as post1829:uncertain.</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>dd_rows <span class="ot">&lt;-</span> <span class="fu">robust_ci</span>(dd_fit) <span class="sc">|&gt;</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="fu">match</span>(<span class="fu">c</span>(<span class="st">&quot;treat:post1829&quot;</span>, <span class="st">&quot;post1829:uncertain&quot;</span>), term))</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">Variable =</span> <span class="fu">c</span>(<span class="st">&quot;Treated × Post-1829&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="st">&quot;Uncertain × Post-1829&quot;</span>, <span class="st">&quot;&quot;</span>,</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;Year, month and area FE&quot;</span>, <span class="st">&quot;Observations&quot;</span>, <span class="st">&quot;R²&quot;</span>),</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">Robbery  =</span> <span class="fu">c</span>(<span class="fu">rbind</span>(<span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, dd_rows<span class="sc">$</span>coef), <span class="fu">sprintf</span>(<span class="st">&quot;(%.3f)&quot;</span>, dd_rows<span class="sc">$</span>se)),</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;Yes&quot;</span>, <span class="fu">nobs</span>(dd_fit), <span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, <span class="fu">summary</span>(dd_fit)<span class="sc">$</span>r.squared))</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  ),</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">format =</span> <span class="st">&quot;pipe&quot;</span>, <span class="at">align =</span> <span class="st">&quot;lc&quot;</span></span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># p is the two-sided p-value of the robust t-test, as Stata&#39;s reg reports it.</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>dd_rows <span class="ot">&lt;-</span> <span class="fu">robust_ci</span>(dd_fit) <span class="sc">|&gt;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="fu">match</span>(<span class="fu">c</span>(<span class="st">&quot;treat:post1829&quot;</span>, <span class="st">&quot;post1829:uncertain&quot;</span>), term)) <span class="sc">|&gt;</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">p     =</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pt</span>(<span class="sc">-</span><span class="fu">abs</span>(coef <span class="sc">/</span> se), <span class="fu">df.residual</span>(dd_fit)),</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">stars =</span> <span class="fu">strrep</span>(<span class="st">&quot;*&quot;</span>, (p <span class="sc">&lt;</span> <span class="fl">0.10</span>) <span class="sc">+</span> (p <span class="sc">&lt;</span> <span class="fl">0.05</span>) <span class="sc">+</span> (p <span class="sc">&lt;</span> <span class="fl">0.01</span>)))</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">Variable =</span> <span class="fu">c</span>(<span class="st">&quot;Treated × Post-1829&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="st">&quot;Uncertain × Post-1829&quot;</span>, <span class="st">&quot;&quot;</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;Year, month and area FE&quot;</span>, <span class="st">&quot;Observations&quot;</span>, <span class="st">&quot;R²&quot;</span>),</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">Robbery  =</span> <span class="fu">c</span>(<span class="fu">rbind</span>(<span class="fu">sprintf</span>(<span class="st">&quot;%.3f%s&quot;</span>, dd_rows<span class="sc">$</span>coef, dd_rows<span class="sc">$</span>stars),</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>                       <span class="fu">sprintf</span>(<span class="st">&quot;(%.3f)&quot;</span>, dd_rows<span class="sc">$</span>se)),</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;Yes&quot;</span>, <span class="fu">nobs</span>(dd_fit), <span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, <span class="fu">summary</span>(dd_fit)<span class="sc">$</span>r.squared))</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">format =</span> <span class="st">&quot;pipe&quot;</span>, <span class="at">align =</span> <span class="st">&quot;lc&quot;</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -2507,7 +2511,7 @@ vertical-align: -.125em;
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Treated × Post-1829</td>
-<td style="text-align: center;">-1.032</td>
+<td style="text-align: center;">-1.032***</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"></td>
