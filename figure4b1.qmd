@@ -252,21 +252,27 @@ stopifnot(abs(dd$coef - (-1.032)) < 5e-4, abs(dd$se - 0.219) < 5e-4)
 ```
 
 The table reports both DD coefficients with robust standard errors in
-parentheses, as Stata prints them after the `reg` line above.
+parentheses, as Stata prints them after the `reg` line above. Stars mark the
+two-sided p-value of the robust t-test: \* p < 0.10, \*\* p < 0.05,
+\*\*\* p < 0.01.
 
 ```{r}
 #| label: dd-table
 # R names an interaction by the order in which its variables first appear in
 # the formula. post1829 first appears in treat:post1829, so the term
 # uncertain:post1829 is stored as post1829:uncertain.
+# p is the two-sided p-value of the robust t-test, as Stata's reg reports it.
 dd_rows <- robust_ci(dd_fit) |>
-  slice(match(c("treat:post1829", "post1829:uncertain"), term))
+  slice(match(c("treat:post1829", "post1829:uncertain"), term)) |>
+  mutate(p     = 2 * pt(-abs(coef / se), df.residual(dd_fit)),
+         stars = strrep("*", (p < 0.10) + (p < 0.05) + (p < 0.01)))
 
 knitr::kable(
   tibble(
     Variable = c("Treated × Post-1829", "", "Uncertain × Post-1829", "",
                  "Year, month and area FE", "Observations", "R²"),
-    Robbery  = c(rbind(sprintf("%.3f", dd_rows$coef), sprintf("(%.3f)", dd_rows$se)),
+    Robbery  = c(rbind(sprintf("%.3f%s", dd_rows$coef, dd_rows$stars),
+                       sprintf("(%.3f)", dd_rows$se)),
                  "Yes", nobs(dd_fit), sprintf("%.3f", summary(dd_fit)$r.squared))
   ),
   format = "pipe", align = "lc"
