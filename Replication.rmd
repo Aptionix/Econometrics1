@@ -4,7 +4,6 @@ author: 'A14'
 
 output:
   pdf_document:
-    latex_engine: xelatex
     number_sections: true
 fontsize: 12pt
 mainfont: "Times New Roman"
@@ -12,7 +11,7 @@ mainfont: "Times New Roman"
 
 This is the replication of the figure 4 (b,1) from the Bindler and Hjalmarsson (2021) paper on the impact of the first professional police force on crime.[^1] 
 
-The replication code of the figure is tranlated from the Stata file: 
+The replication code of the figure is translated from the Stata file: 
 
 `ab_rh_police_and_crime_jeea_data/ab_rh_police_and_crime_jeea.do`, which is attached in the paper. The figure comes from the `figure4` block; the DD estimate on the figure is from the `table3` block.
 
@@ -157,12 +156,15 @@ dd <- robust_ci(dd_fit) %>%
   filter(term == 'treat:post1829')
 
 dd_rows <- robust_ci(dd_fit) %>% 
-  slice(match(c("treat:post1829", "post1829:uncertain"), term))
+  slice(match(c("treat:post1829", "post1829:uncertain"), term)) %>% 
+  mutate(p = 2 * pt(-abs(coef / se), df.residual(dd_fit)),
+         stars = strrep("*", (p < 0.10) + (p < 0.05) + (p < 0.01)))
 
 reg_table <- tibble(
     Variable = c("Treated × Post-1829", "", "Uncertain × Post-1829", "",
                  "Observations"),
-    Robbery  = c(rbind(sprintf("%.3f", dd_rows$coef), sprintf("(%.3f)", dd_rows$se)),
+    Robbery  = c(rbind(sprintf("%.3f%s", dd_rows$coef, dd_rows$stars), 
+                       sprintf("(%.3f)", dd_rows$se)),
                  nobs(dd_fit))
   )
 
@@ -176,6 +178,11 @@ ggsave('output/dd_table.png', gridExtra::tableGrob(reg_table, rows = NULL),
 # Plot
 
 We now plot the graph, as the figure 4(b,1).
+
+We notice here, for the figure in the paper, the standard error for the DD 
+estimate is 0.129, not 0.219 as shown on our replication.
+We believe this is a labeling error, as the corresponding number in table 3,
+and our replication both showed the same number of 0.219.
 
 ```{r}
 fig <- ggplot(es_coefs, aes(t, coef, group = period)) + 
